@@ -15,6 +15,9 @@ const io = new Server(server, {
   cors: { origin: '*', methods: ['GET', 'POST'] }
 });
 
+// ✅ Attach io instance to app so controllers can use it
+app.set('io', io);
+
 // ✅ Middlewares
 app.use(cors());
 app.use(bodyParser.json());
@@ -23,11 +26,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ✅ Routes
 const authRoutes = require('./routes/auth');
 const chatRoutes = require('./routes/chat');
-const groupRoutes = require('./routes/group'); 
+const groupRoutes = require('./routes/group');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
-app.use('/api/groups', groupRoutes); 
+app.use('/api/groups', groupRoutes);
 
 // ✅ Serve Frontend
 app.get('/', (req, res) => {
@@ -38,57 +41,46 @@ app.get('/', (req, res) => {
 // ✅ Socket.IO Real-Time Chat with Groups
 // ============================
 io.on('connection', (socket) => {
-  console.log('✅ User connected to socket');
+  console.log('✅ User connected:', socket.id);
 
-  // ✅ User joins a specific group room
+  // ✅ Join group room
   socket.on('joinGroup', (groupId) => {
     if (!groupId) return;
     socket.join(`group_${groupId}`);
-    console.log(`✅ User joined group_${groupId}`);
+    console.log(`✅ ${socket.id} joined group_${groupId}`);
   });
 
-  // ✅ User leaves a group room when switching
+  // ✅ Leave group room
   socket.on('leaveGroup', (groupId) => {
     socket.leave(`group_${groupId}`);
-    console.log(`🚪 User left group_${groupId}`);
+    console.log(`🚪 ${socket.id} left group_${groupId}`);
   });
 
-  // ✅ Send message to a specific group
+  // ✅ Handle new message
   socket.on('sendMessage', async (data) => {
     try {
-      if (!data.groupId || !data.userId || !data.message?.trim()) {
-        console.log('⚠️ Invalid message data');
-        return;
-      }
+      const { message, userId, groupId } = data;
+      if (!message?.trim() || !userId || !groupId) return;
 
-      // ✅ Save message to DB with groupId
-      const chat = await Chat.create({
-        message: data.message,
-        userId: data.userId,
-        groupId: data.groupId
-      });
-
-      // ✅ Get sender info
-      const user = await User.findByPk(data.userId);
+      const chat = await Chat.create({ message, userId, groupId });
+      const user = await User.findByPk(userId);
 
       const payload = {
         sender: user?.name || 'Unknown',
         message: chat.message,
-        groupId: data.groupId,
+        groupId,
         createdAt: chat.createdAt
       };
 
-      // ✅ Broadcast only to the users in that group
-      io.to(`group_${data.groupId}`).emit('newMessage', payload);
-      console.log(`📢 Message sent to group_${data.groupId}`);
+      io.to(`group_${groupId}`).emit('newMessage', payload);
+      console.log(`📨 Message broadcasted to group_${groupId}`);
     } catch (err) {
-      console.error('❌ Socket message error:', err);
+      console.error('❌ Error sending message:', err);
     }
   });
 
-  // ✅ Handle Disconnect
   socket.on('disconnect', () => {
-    console.log('❌ User disconnected from socket');
+    console.log('❌ User disconnected:', socket.id);
   });
 });
 
@@ -98,10 +90,9 @@ io.on('connection', (socket) => {
 sequelize.sync()
   .then(() => {
     console.log('✅ Database connected and synced');
-    server.listen(process.env.PORT || 3000, () => {
-      console.log(`✅ Server running at http://localhost:${process.env.PORT || 3000}`);
+    const PORT = process.env.PORT || 3000;
+    server.listen(PORT, () => {
+      console.log(`✅ Server running at http://localhost:${PORT}`);
     });
   })
-  .catch((err) => {
-    console.error('❌ Failed to connect to database:', err);
-  });
+  .catch((err) => console.error('❌ Database connection failed:', err));

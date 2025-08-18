@@ -1,16 +1,13 @@
-// ✅ Import required modules and models
 const { Op } = require('sequelize');
 const { Chat, User } = require('../models');
 const extractToken = require('../utils/extractToken');
 
-// ✅ Send message to a group
 exports.sendMessage = async (req, res) => {
   try {
     const userId = extractToken(req);
     if (!userId) return res.status(401).json({ message: 'Token missing or malformed' });
 
     const { message, groupId } = req.body;
-
     if (!message?.trim()) {
       return res.status(400).json({ message: 'Message is required' });
     }
@@ -28,11 +25,9 @@ exports.sendMessage = async (req, res) => {
   }
 };
 
-// ✅ Get messages for a specific group
 exports.getMessages = async (req, res) => {
   try {
     const { groupId, lastMessageId } = req.query;
-
     if (!groupId) {
       return res.status(400).json({ message: 'groupId is required' });
     }
@@ -57,8 +52,7 @@ exports.getMessages = async (req, res) => {
     res.status(500).json({ message: 'Error fetching messages' });
   }
 };
-// ✅ Upload File Message to a Group (Store fileUrl as message)
-// ✅ Upload File & Save as Chat Message
+
 exports.uploadFileMessage = async (req, res) => {
   try {
     const userId = extractToken(req);
@@ -67,20 +61,17 @@ exports.uploadFileMessage = async (req, res) => {
     const { groupId } = req.body;
     if (!groupId) return res.status(400).json({ message: 'groupId is required' });
 
-    // ✅ Check file existence
     const fileUrl = req.file?.location || req.file?.path;
     if (!fileUrl) {
       return res.status(400).json({ message: 'File upload failed: no URL generated' });
     }
 
-    // ✅ Save file URL in DB
     const chat = await Chat.create({
       message: fileUrl,
       userId,
       groupId
     });
 
-    // ✅ Emit message to socket clients if io is configured
     const io = req.app.get('io');
     if (io) {
       io.to(`group_${groupId}`).emit('newMessage', {
@@ -100,3 +91,4 @@ exports.uploadFileMessage = async (req, res) => {
     res.status(500).json({ message: 'Error uploading file' });
   }
 };
+

@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     groupId: {
       type: DataTypes.INTEGER,
-      allowNull: true, // ✅ allow null for 1-to-1 chats
+      allowNull: true, 
     },
   });
   return Chat;

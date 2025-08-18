@@ -2,12 +2,10 @@ const { User } = require('../models');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
-// 🔐 Generate JWT Token
 const generateToken = (userId) => {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '1h' });
 };
 
-// 👤 User Signup
 exports.signup = async (req, res) => {
   try {
     const { name, email, phone, password } = req.body;
@@ -27,7 +25,6 @@ exports.signup = async (req, res) => {
   }
 };
 
-// 🔐 User Login
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -46,13 +43,11 @@ exports.login = async (req, res) => {
   }
 };
 
-// 👤 Get Current User (Protected Route)
 exports.getMe = async (req, res) => {
   try {
     const authHeader = req.headers['authorization'];
     if (!authHeader) return res.status(401).json({ message: 'No token provided' });
 
-    // ✅ Ensure correct format: Bearer <token>
     const tokenParts = authHeader.split(' ');
     if (tokenParts.length !== 2 || tokenParts[0] !== 'Bearer') {
       return res.status(401).json({ message: 'Token missing or malformed' });

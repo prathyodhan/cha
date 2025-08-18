@@ -15,7 +15,7 @@ module.exports = (sequelize, DataTypes) => {
 
   Group.associate = (models) => {
     Group.belongsTo(models.User, { foreignKey: 'createdBy', as: 'creator' });
-    Group.hasMany(models.GroupMember, { foreignKey: 'groupId', as: 'members' }); // ✅ this alias MUST match query
+    Group.hasMany(models.GroupMember, { foreignKey: 'groupId', as: 'members' }); 
     Group.hasMany(models.Chat, { foreignKey: 'groupId', as: 'chats' });
   };
 
